@@ -1,0 +1,176 @@
+@startuml Bounded_Contexts_DDD
+!define ICONURL https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/v2.4.0
+!include ICONURL/common.puml
+!include ICONURL/font-awesome-5/user.puml
+!include ICONURL/font-awesome-5/server.puml
+
+skinparam rectangle {
+    BackgroundColor<<bounded_context>> LightBlue
+    BackgroundColor<<shared_kernel>> LightGreen
+    BackgroundColor<<customer_supplier>> LightYellow
+    BackgroundColor<<conformist>> LightCoral
+    BackgroundColor<<ant corruption>> LightPink
+    BackgroundColor<<open_host>> LightCyan
+    BackgroundColor<<published_language>> LightGray
+}
+
+title Границы контекстов — Domain-Driven Design для экосистемы "Будущее 2.0"
+
+' Основные ограниченные контексты
+rectangle "==Медицинский домен\n\nОграниченный контекст:\nPatient Care\n\nОбласть ответственности:\n- Ведение учёта пациентов\n- Организация записи на приёмы\n- Управление лечебным процессом\n- Ведение электронных медицинских карт" as medical_context <<bounded_context>>
+
+rectangle "==Финтех-домен\n\nОграниченный контекст:\nFinancial Services\n\nОбласть ответственности:\n- Открытие и ведение счетов\n- Обработка платежей и операций\n- Кредитные продукты\n- Процедуры KYC и AML" as fintech_context <<bounded_context>>
+
+rectangle "==AI-сервисы домен\n\nОграниченный контекст:\nIntelligent Diagnostics\n\nОбласть ответственности:\n- Поддержка диагностических решений\n- Анализ медицинских изображений\n- Формирование рекомендаций по лечению\n- Оценка и прогнозирование рисков" as ai_context <<bounded_context>>
+
+rectangle "==Фармацевтический домен\n\nОграниченный контекст:\nPharmaceutical Management\n\nОбласть ответственности:\n- Ведение каталога лекарственных средств\n- Управление складскими запасами\n- Обработка рецептурных назначений\n- Прогнозирование покупательского спроса" as pharma_context <<bounded_context>>
+
+rectangle "==Оборудование домен\n\nОграниченный контекст:\nMedical Equipment\n\nОбласть ответственности:\n- Регистрация и учёт оборудования\n- Плановое техническое обслуживание\n- Мониторинг текущего состояния\n- Предиктивное обслуживание на основе данных" as equipment_context <<bounded_context>>
+
+rectangle "==Платформа данных\n\nОграниченный контекст:\nData Platform\n\nОбласть ответственности:\n- Шина событий\n- Хранилище Data Lakehouse\n- Управление продуктовыми данными\n- Каталог метаданных" as data_context <<bounded_context>>
+
+rectangle "==Портал самообслуживания\n\nОграниченный контекст:\nSelf-Service Analytics\n\nОбласть ответственности:\n- Построение BI-отчётности\n- Создание информационных панелей\n- Выполнение ad-hoc запросов\n- Поиск и обнаружение данных" as portal_context <<bounded_context>>
+
+' Общее ядро (Shared Kernel)
+rectangle "==Общие модели\n\nОбщее ядро:\nCommon Models\n\nСквозные сущности:\n- Пользователь (User)\n- Организация (Organization)\n- Аудит (Audit)\n- Безопасность (Security)" as shared_kernel <<shared_kernel>>
+
+' Внешние системы
+rectangle "==Внешние лаборатории\n\nВнешняя система:\nLaboratory Results" as external_labs <<external>>
+rectangle "==Платёжные системы\n\nВнешняя система:\nPayment Gateways" as payment_systems <<external>>
+rectangle "==Регулирующие органы\n\nВнешняя система:\nRegulatory Bodies" as regulatory <<external>>
+rectangle "==Поставщики оборудования\n\nВнешняя система:\nEquipment Vendors" as equipment_vendors <<external>>
+
+' Взаимодействия между ограниченными контекстами
+medical_context -right-> fintech_context : 1\n(События по счетам\nи платежам)
+medical_context -right-> ai_context : Поставщик-Потребитель\n(Медицинские данные\nдля AI-анализа)
+medical_context -right-> pharma_context : Поставщик-Потребитель\n(Рецепты и врачебные назначения)
+medical_context -right-> equipment_context : Поставщик-Потребитель\n(Запросы на оборудование)
+
+fintech_context -right-> medical_context : Поставщик-Потребитель\n(События об оплате\nмедицинских услуг)
+fintech_context -right-> data_context : Поставщик-Потребитель\n(Финансовые события)
+
+ai_context -right-> medical_context : Поставщик-Потребитель\n(AI-рекомендации\nи диагностические заключения)
+ai_context -right-> data_context : Поставщик-Потребитель\n(Метрики ML-моделей\nи результаты анализа)
+
+pharma_context -right-> medical_context : Поставщик-Потребитель\n(События об отпуске\nлекарственных средств)
+pharma_context -right-> data_context : Поставщик-Потребитель\n(Фармацевтические\nсобытия)
+
+equipment_context -right-> medical_context : Поставщик-Потребитель\n(События о доступности\nоборудования)
+equipment_context -right-> data_context : Поставщик-Потребитель\n(Телеметрия\nи собираемые метрики)
+
+data_context -right-> portal_context : Поставщик-Потребитель\n(Продукты данных\nдля аналитики)
+
+' Связи с общим ядром
+shared_kernel -down-> medical_context : Общие модели
+shared_kernel -down-> fintech_context : Общие модели
+shared_kernel -down-> ai_context : Общие модели
+shared_kernel -down-> pharma_context : Общие модели
+shared_kernel -down-> equipment_context : Общие модели
+shared_kernel -down-> data_context : Общие модели
+shared_kernel -down-> portal_context : Общие модели
+
+' Интеграции с внешними системами
+medical_context -right-> external_labs : Антикоррупционный слой\n(Получение результатов\nлабораторных исследований)
+fintech_context -right-> payment_systems : Антикоррупционный слой\n(Исполнение платежей)
+fintech_context -right-> regulatory : Антикоррупционный слой\n(Подготовка отчётности для ЦБ)
+equipment_context -right-> equipment_vendors : Антикоррупционный слой\n(Интеграция с\nпроизводителями)
+
+note right of medical_context
+  Основные агрегаты:
+  - Patient (Пациент)
+  - Appointment (Приём)
+  - Treatment (Лечение)
+  - MedicalRecord (Медкарта)
+
+  Доменные события:
+  - PatientRegistered
+  - AppointmentScheduled
+  - TreatmentStarted
+  - MedicalRecordUpdated
+end note
+
+note right of fintech_context
+  Основные агрегаты:
+  - Account (Счёт)
+  - Transaction (Транзакция)
+  - Credit (Кредит)
+  - Card (Карта)
+
+  Доменные события:
+  - AccountCreated
+  - PaymentProcessed
+  - CreditApproved
+  - TransactionCompleted
+end note
+
+note right of ai_context
+  Основные агрегаты:
+  - Model (ML-модель)
+  - Prediction (Предсказание)
+  - Diagnosis (Диагноз)
+  - Recommendation (Рекомендация)
+
+  Доменные события:
+  - ModelTrained
+  - PredictionGenerated
+  - DiagnosisCompleted
+  - RecommendationProvided
+end note
+
+note right of pharma_context
+  Основные агрегаты:
+  - Drug (Лекарство)
+  - Inventory (Запас)
+  - Prescription (Рецепт)
+  - Sale (Продажа)
+
+  Доменные события:
+  - DrugAdded
+  - InventoryUpdated
+  - PrescriptionFilled
+  - SaleCompleted
+end note
+
+note right of equipment_context
+  Основные агрегаты:
+  - Equipment (Оборудование)
+  - Maintenance (Обслуживание)
+  - Telemetry (Телеметрия)
+  - Incident (Инцидент)
+
+  Доменные события:
+  - EquipmentRegistered
+  - MaintenanceScheduled
+  - AnomalyDetected
+  - EquipmentFailure
+end note
+
+note right of data_context
+  Основные агрегаты:
+  - DataProduct (Продукт данных)
+  - Event (Событие)
+  - Schema (Схема)
+  - Pipeline (Пайплайн)
+
+  Доменные события:
+  - DataProductCreated
+  - EventPublished
+  - SchemaUpdated
+  - PipelineCompleted
+end note
+
+note right of portal_context
+  Основные агрегаты:
+  - Dashboard (Дашборд)
+  - Report (Отчёт)
+  - Query (Запрос)
+  - User (Пользователь)
+
+  Доменные события:
+  - DashboardCreated
+  - ReportGenerated
+  - QueryExecuted
+  - UserAuthenticated
+end note
+
+@enduml

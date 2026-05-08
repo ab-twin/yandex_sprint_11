@@ -1,0 +1,70 @@
+variable "vm_name" {
+  description = "Имя виртуальной машины"
+  type        = string
+}
+
+variable "zone" {
+  description = "Зона доступности"
+  type        = string
+}
+
+variable "platform_id" {
+  description = "Тип платформы ВМ"
+  type        = string
+}
+
+variable "cores" {
+  description = "Количество vCPU"
+  type        = number
+}
+
+variable "memory_gb" {
+  description = "Объём RAM в ГБ"
+  type        = number
+}
+
+variable "subnet_id" {
+  description = "ID подсети"
+  type        = string
+}
+
+variable "ssh_user" {
+  description = "Пользователь для SSH"
+  type        = string
+}
+
+variable "ssh_public_key" {
+  description = "Публичный SSH-ключ"
+  type        = string
+  sensitive   = true
+}
+
+variable "image_id" {
+  description = "ID образа"
+  type        = string
+}
+
+variable "boot_disk_size_gb" {
+  description = "Размер boot диска в ГБ"
+  type        = number
+}
+
+variable "boot_disk_type" {
+  description = "Тип boot диска"
+  type        = string
+}
+
+variable "data_disk_size_gb" {
+  description = "Размер data диска в ГБ"
+  type        = number
+}
+
+variable "data_disk_type" {
+  description = "Тип data диска"
+  type        = string
+}
+
+variable "assign_public_ip" {
+  description = "Назначить внешний IP"
+  type        = bool
+}
