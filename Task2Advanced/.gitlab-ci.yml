@@ -1,0 +1,90 @@
+﻿image:
+  name: hashicorp/terraform:1.9.8
+  entrypoint: [""]
+
+stages:
+  - fmt
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_ROOT: "${CI_PROJECT_DIR}/Task2Advanced"
+  TF_IN_AUTOMATION: "true"
+
+before_script:
+  - cd "${TF_ROOT}"
+
+fmt:
+  stage: fmt
+  script:
+    - terraform fmt -check -recursive
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+validate:
+  stage: validate
+  script:
+    - terraform init -reconfigure
+      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="key=${TF_STATE_KEY}"
+      -backend-config="region=${TF_STATE_REGION}"
+      -backend-config="access_key=${TF_STATE_ACCESS_KEY}"
+      -backend-config="secret_key=${TF_STATE_SECRET_KEY}"
+      -backend-config="endpoint=${TF_STATE_ENDPOINT}"
+      -backend-config="skip_region_validation=true"
+      -backend-config="skip_credentials_validation=true"
+      -backend-config="skip_requesting_account_id=true"
+      -backend-config="force_path_style=true"
+    - terraform validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+plan:
+  stage: plan
+  script:
+    - terraform init -reconfigure
+      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="key=${TF_STATE_KEY}"
+      -backend-config="region=${TF_STATE_REGION}"
+      -backend-config="access_key=${TF_STATE_ACCESS_KEY}"
+      -backend-config="secret_key=${TF_STATE_SECRET_KEY}"
+      -backend-config="endpoint=${TF_STATE_ENDPOINT}"
+      -backend-config="skip_region_validation=true"
+      -backend-config="skip_credentials_validation=true"
+      -backend-config="skip_requesting_account_id=true"
+      -backend-config="force_path_style=true"
+    - terraform plan -out=plan.tfplan
+    - terraform show -no-color plan.tfplan > plan.txt
+  artifacts:
+    paths:
+      - Task2Advanced/plan.tfplan
+      - Task2Advanced/plan.txt
+    expire_in: 1 day
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+apply:
+  stage: apply
+  script:
+    - terraform init -reconfigure
+      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="key=${TF_STATE_KEY}"
+      -backend-config="region=${TF_STATE_REGION}"
+      -backend-config="access_key=${TF_STATE_ACCESS_KEY}"
+      -backend-config="secret_key=${TF_STATE_SECRET_KEY}"
+      -backend-config="endpoint=${TF_STATE_ENDPOINT}"
+      -backend-config="skip_region_validation=true"
+      -backend-config="skip_credentials_validation=true"
+      -backend-config="skip_requesting_account_id=true"
+      -backend-config="force_path_style=true"
+    - terraform apply -auto-approve plan.tfplan
+  dependencies:
+    - plan
+  when: manual
+  allow_failure: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

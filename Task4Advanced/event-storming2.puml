@@ -1,0 +1,221 @@
+@startuml
+title Event Storming — Бизнес-процессы экосистемы "Будущее 2.0"
+
+skinparam rectangle {
+    BackgroundColor<<domain>> LightBlue
+    BackgroundColor<<command>> LightYellow
+    BackgroundColor<<aggregate>> LightCoral
+    BackgroundColor<<event>> LightGreen
+    BackgroundColor<<policy>> LightPurple
+    BackgroundColor<<read>> LightCyan
+    BackgroundColor<<external>> LightGray
+    BackgroundColor<<role>> LightGray
+    FontColor<<role>> Black
+}
+
+legend right
+    | Цвет | Тип |
+    |<back:LightBlue>0000</back>| Домен (Domain) |
+    |<back:LightYellow>0000</back>| Команда (Command) |
+    |<back:LightCoral>0000</back>| Агрегат (Aggregate) |
+    |<back:LightGreen>0000</back>| Событие (Event) |
+    |<back:LightPurple>0000</back>| Политика (Policy) |
+    |<back:LightCyan>0000</back>| Модель чтения (Read Model) |
+    |<back:LightGray>0000</back>| Внешняя система / Роль |
+endlegend
+
+' =============================================================================
+' БИЗНЕС-ПРОЦЕСС 1: РЕГИСТРАЦИЯ ПАЦИЕНТА
+' =============================================================================
+
+rectangle "Медицинский регистратор\n[Роль]" as role_medreg <<role>>
+rectangle "Зарегистрировать\nпациента\n[Команда]" as cmd_register_patient <<command>>
+rectangle "Пациент\n[Агрегат]" as agg_patient <<aggregate>>
+rectangle "PatientRegistered\n[Событие]" as ev_patient_registered <<event>>
+
+rectangle "При регистрации\nсоздать фин. счёт\n[Политика]" as policy_create_account <<policy>>
+rectangle "Финтех-домен\n[Домен]" as domain_fintech <<domain>>
+rectangle "AccountCreated\n[Событие]" as ev_account_created <<event>>
+
+rectangle "Обновить\nаналитическую витрину\n[Политика]" as policy_update_analytics <<policy>>
+rectangle "Данные для отчётности\n[Модель чтения]" as read_registry <<read>>
+
+rectangle "При регистрации\nподготовить данные для AI\n[Политика]" as policy_prepare_ai <<policy>>
+rectangle "AI-домен\n[Домен]" as domain_ai <<domain>>
+rectangle "TrainingDataPrepared\n[Событие]" as ev_training_prepared <<event>>
+
+' Связи процесса 1
+role_medreg -down-> cmd_register_patient : выполняет
+cmd_register_patient -down-> agg_patient : изменяет
+agg_patient -down-> ev_patient_registered : порождает
+
+ev_patient_registered -down-> policy_create_account : триггерит
+policy_create_account -down-> domain_fintech : вызывает
+domain_fintech -down-> ev_account_created : порождает
+
+ev_patient_registered -down-> policy_update_analytics : триггерит
+policy_update_analytics -down-> read_registry : обновляет
+
+ev_patient_registered -down-> policy_prepare_ai : триггерит
+policy_prepare_ai -down-> domain_ai : вызывает
+domain_ai -down-> ev_training_prepared : порождает
+
+note right of ev_patient_registered
+  <b>Содержимое события:</b>
+  - patientId
+  - ФИО, дата рождения
+  - Контактные данные
+  - Дата регистрации
+end note
+
+' =============================================================================
+' БИЗНЕС-ПРОЦЕСС 2: ЛЕЧЕНИЕ
+' =============================================================================
+
+rectangle "Врач\n[Роль]" as role_doctor <<role>>
+rectangle "Назначить\nлечение\n[Команда]" as cmd_start_treatment <<command>>
+rectangle "Лечение\n[Агрегат]" as agg_treatment <<aggregate>>
+rectangle "TreatmentStarted\n[Событие]" as ev_treatment_started <<event>>
+
+rectangle "При назначении лечения\nвыписать рецепт\n[Политика]" as policy_create_prescription <<policy>>
+rectangle "Фармацевтический домен\n[Домен]" as domain_pharma <<domain>>
+rectangle "PrescriptionCreated\n[Событие]" as ev_prescription_created <<event>>
+
+rectangle "Проверить наличие\nлекарств на складе\n[Политика]" as policy_check_inventory <<policy>>
+rectangle "InventoryChecked\n[Событие]" as ev_inventory_checked <<event>>
+rectangle "Доступность лекарств\n[Модель чтения]" as read_inventory <<read>>
+
+' Связи процесса 2
+role_doctor -down-> cmd_start_treatment : выполняет
+cmd_start_treatment -down-> agg_treatment : изменяет
+agg_treatment -down-> ev_treatment_started : порождает
+
+ev_treatment_started -down-> policy_create_prescription : триггерит
+policy_create_prescription -down-> domain_pharma : вызывает
+domain_pharma -down-> ev_prescription_created : порождает
+
+ev_prescription_created -down-> policy_check_inventory : триггерит
+policy_check_inventory -down-> read_inventory : читает
+read_inventory -down-> ev_inventory_checked : результат
+
+note right of ev_treatment_started
+  <b>Содержимое события:</b>
+  - treatmentId
+  - patientId
+  - doctorId
+  - Диагноз
+  - План лечения
+end note
+
+' =============================================================================
+' БИЗНЕС-ПРОЦЕСС 3: AI-ДИАГНОСТИКА
+' =============================================================================
+
+rectangle "Запросить\nAI-диагностику\n[Команда]" as cmd_request_diagnosis <<command>>
+rectangle "Запрос на диагностику\n[Агрегат]" as agg_diagnosis_request <<aggregate>>
+rectangle "DiagnosisRequested\n[Событие]" as ev_diagnosis_requested <<event>>
+
+rectangle "AI-сервисы\n[Домен]" as domain_ai_service <<domain>>
+rectangle "Выполнить\nпредсказание модели\n[Политика]" as policy_run_prediction <<policy>>
+rectangle "ModelPrediction\n[Событие]" as ev_prediction <<event>>
+rectangle "DiagnosisCompleted\n[Событие]" as ev_diagnosis_completed <<event>>
+
+rectangle "При получении диагноза\nобновить план лечения\n[Политика]" as policy_update_treatment_plan <<policy>>
+rectangle "При получении диагноза\nподобрать лекарства\n[Политика]" as policy_select_drugs <<policy>>
+rectangle "Актуальные диагнозы\n[Модель чтения]" as read_diagnoses <<read>>
+
+' Связи процесса 3
+cmd_request_diagnosis -down-> agg_diagnosis_request : изменяет
+agg_diagnosis_request -down-> ev_diagnosis_requested : порождает
+
+ev_diagnosis_requested -down-> domain_ai_service : отправляется
+domain_ai_service -down-> policy_run_prediction : выполняет
+policy_run_prediction -down-> ev_prediction : порождает
+ev_prediction -down-> ev_diagnosis_completed : приводит
+
+ev_diagnosis_completed -down-> policy_update_treatment_plan : триггерит
+ev_diagnosis_completed -down-> policy_select_drugs : триггерит
+ev_diagnosis_completed -down-> read_diagnoses : обновляет
+
+note right of ev_diagnosis_completed
+  <b>Содержимое события:</b>
+  - diagnosisId
+  - patientId
+  - Выявленное состояние
+  - Уверенность (confidence)
+  - Обоснование
+  - Рекомендации
+  ---
+  <b>Требования:</b>
+  - Уверенность > 80% для авто-применения
+  - Обоснование обязательно
+end note
+
+' =============================================================================
+' БИЗНЕС-ПРОЦЕСС 4: ОПЛАТА
+' =============================================================================
+
+rectangle "Оплатить\nлечение\n[Команда]" as cmd_pay <<command>>
+rectangle "Счёт\n[Агрегат]" as agg_invoice <<aggregate>>
+rectangle "PaymentInitiated\n[Событие]" as ev_payment_initiated <<event>>
+
+rectangle "Финтех-домен\n[Домен]" as domain_fintech_payment <<domain>>
+rectangle "PaymentProcessed\n[Событие]" as ev_payment_processed <<event>>
+
+rectangle "При успешной оплате\nподтвердить лечение\n[Политика]" as policy_confirm_treatment <<policy>>
+rectangle "При успешной оплате\nотправить чек\n[Политика]" as policy_send_receipt <<policy>>
+rectangle "Чеки и квитанции\n[Модель чтения]" as read_receipts <<read>>
+
+rectangle "Платёжный шлюз\n[Внешняя система]" as ext_payment_gateway <<external>>
+
+' Связи процесса 4
+cmd_pay -down-> agg_invoice : изменяет
+agg_invoice -down-> ev_payment_initiated : порождает
+
+ev_payment_initiated -down-> domain_fintech_payment : отправляется
+domain_fintech_payment -down-> ext_payment_gateway : вызывает
+ext_payment_gateway -down-> ev_payment_processed : результат
+
+ev_payment_processed -down-> policy_confirm_treatment : триггерит
+ev_payment_processed -down-> policy_send_receipt : триггерит
+policy_send_receipt -down-> read_receipts : обновляет
+
+' =============================================================================
+' БИЗНЕС-ПРОЦЕСС 5: ОБСЛУЖИВАНИЕ ОБОРУДОВАНИЯ
+' =============================================================================
+
+rectangle "Обнаружить\nаномалию\n[Событие]" as ev_anomaly_detected <<event>>
+
+rectangle "При аномалии\nзапланировать ремонт\n[Политика]" as policy_schedule_maintenance <<policy>>
+rectangle "Оборудование\n[Агрегат]" as agg_equipment <<aggregate>>
+rectangle "MaintenanceScheduled\n[Событие]" as ev_maintenance_scheduled <<event>>
+
+rectangle "При планировании ремонта\nперенести запись пациента\n[Политика]" as policy_reschedule_appointment <<policy>>
+rectangle "Расписание приёмов\n[Модель чтения]" as read_schedule <<read>>
+
+rectangle "Технический специалист\n[Роль]" as role_technician <<role>>
+rectangle "Выполнить\nремонт\n[Команда]" as cmd_perform_maintenance <<command>>
+rectangle "MaintenanceCompleted\n[Событие]" as ev_maintenance_completed <<event>>
+
+' Связи процесса 5
+ev_anomaly_detected -down-> policy_schedule_maintenance : триггерит
+policy_schedule_maintenance -down-> agg_equipment : изменяет
+agg_equipment -down-> ev_maintenance_scheduled : порождает
+
+ev_maintenance_scheduled -down-> policy_reschedule_appointment : триггерит
+policy_reschedule_appointment -down-> read_schedule : изменяет
+
+role_technician -down-> cmd_perform_maintenance : выполняет
+cmd_perform_maintenance -down-> agg_equipment : изменяет
+agg_equipment -down-> ev_maintenance_completed : порождает
+
+note right of ev_anomaly_detected
+  <b>Содержимое события:</b>
+  - anomalyId
+  - equipmentId
+  - Тип аномалии
+  - Критичность
+  - Рекомендации
+end note
+
+@enduml

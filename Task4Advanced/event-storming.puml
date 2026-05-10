@@ -1,0 +1,212 @@
+@startuml Event_Storming_Architecture
+!define ICONURL https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/v2.4.0
+!include ICONURL/common.puml
+!include ICONURL/font-awesome-5/user.puml
+!include ICONURL/font-awesome-5/server.puml
+
+skinparam rectangle {
+    BackgroundColor<<domain>> LightBlue
+    BackgroundColor<<event>> LightGreen
+    BackgroundColor<<command>> LightYellow
+    BackgroundColor<<aggregate>> LightCoral
+    BackgroundColor<<external>> LightGray
+    BackgroundColor<<kafka>> LightPink
+    BackgroundColor<<subscriber>> LightCyan
+}
+
+title Event Storming — Целевая событийная архитектура экосистемы "Будущее 2.0"
+
+' Домены как источники событий
+rectangle "==Медицинский домен\n\nИсточники событий:\n- PatientRegistered\n- AppointmentScheduled\n- TreatmentStarted\n- PrescriptionCreated\n- MedicalRecordUpdated" as medical_domain <<domain>>
+
+rectangle "==Финтех-домен\n\nИсточники событий:\n- AccountCreated\n- PaymentProcessed\n- CreditApproved\n- TransactionCompleted\n- CardIssued" as fintech_domain <<domain>>
+
+rectangle "==AI-сервисы домен\n\nИсточники событий:\n- ModelTrained\n- PredictionGenerated\n- DiagnosisCompleted\n- RecommendationProvided\n- ModelDriftDetected" as ai_domain <<domain>>
+
+rectangle "==Фармацевтический домен\n\nИсточники событий:\n- DrugAdded\n- InventoryUpdated\n- PrescriptionFilled\n- SaleCompleted\n- StockLow" as pharma_domain <<domain>>
+
+rectangle "==Оборудование домен\n\nИсточники событий:\n- EquipmentRegistered\n- MaintenanceScheduled\n- AnomalyDetected\n- EquipmentFailure\n- TelemetryReceived" as equipment_domain <<domain>>
+
+rectangle "==Платформа данных\n\nИсточники событий:\n- DataProductCreated\n- EventPublished\n- SchemaUpdated\n- PipelineCompleted" as data_domain <<domain>>
+
+rectangle "==Портал самообслуживания\n\nИсточники событий:\n- DashboardCreated\n- ReportGenerated\n- QueryExecuted\n- UserAuthenticated" as portal_domain <<domain>>
+
+' Kafka Event Bus
+rectangle "==Apache Kafka\n\nШина событий\n\nТопики:\n- medical.events\n- fintech.events\n- ai.events\n- pharma.events\n- equipment.events\n- data.events\n- portal.events" as kafka_bus <<kafka>>
+
+' Ключевые события с детальным описанием
+rectangle "==PatientRegistered\n\nСобытие: регистрация нового пациента\n\nИсточник: Медицинский домен\n\nПодписчики:\n- Финтех-домен (открытие счёта)\n- AI-домен (подготовка данных)\n- Платформа данных (аналитика)\n\nСодержимое:\n- patientId, personalInfo,\n- contactInfo, registrationDate" as event_patient_registered <<event>>
+
+rectangle "==CreditApproved\n\nСобытие: одобрение кредитной заявки\n\nИсточник: Финтех-домен\n\nПодписчики:\n- Медицинский домен (уведомление)\n- Платформа данных (аналитика)\n\nСодержимое:\n- creditId, customerId, amount,\n- interestRate, term, conditions" as event_credit_approved <<event>>
+
+rectangle "==DiagnosisCompleted\n\nСобытие: завершение AI-диагностики\n\nИсточник: AI-домен\n\nПодписчики:\n- Медицинский домен (результаты)\n- Фармацевтический домен (рекомендации)\n- Платформа данных (метрики)\n\nСодержимое:\n- diagnosisId, patientId, condition,\n- confidence, evidence, recommendations" as event_diagnosis_completed <<event>>
+
+rectangle "==PrescriptionFilled\n\nСобытие: выполнение рецепта\n\nИсточник: Фармацевтический домен\n\nПодписчики:\n- Медицинский домен (подтверждение)\n- Финтех-домен (выставление счёта)\n- Платформа данных (аналитика)\n\nСодержимое:\n- prescriptionId, patientId,\n- medications, totalAmount" as event_prescription_filled <<event>>
+
+rectangle "==AnomalyDetected\n\nСобытие: обнаружение аномалии\n\nИсточник: Домен оборудования\n\nПодписчики:\n- Медицинский домен (оповещение)\n- Сервис обслуживания (ремонт)\n- Платформа данных (аналитика)\n\nСодержимое:\n- anomalyId, equipmentId,\n- anomalyType, severity, recommendation" as event_anomaly_detected <<event>>
+
+rectangle "==DataProductCreated\n\nСобытие: создание продукта данных\n\nИсточник: Платформа данных\n\nПодписчики:\n- Портал самообслуживания (доступность)\n- Каталог данных (регистрация)\n\nСодержимое:\n- dataProductId, productName,\n- domain, owner, schema, sla" as event_data_product_created <<event>>
+
+rectangle "==ReportGenerated\n\nСобытие: формирование отчёта\n\nИсточник: Портал самообслуживания\n\nПодписчики:\n- Платформа данных (аналитика использования)\n\nСодержимое:\n- reportId, reportName, ownerId,\n- reportType, executionTime, fileSize" as event_report_generated <<event>>
+
+' Подписчики событий по доменам
+rectangle "==Подписчики медицинских событий\n\n- Финтех-домен: PatientRegistered → AccountCreated\n- AI-домен: TreatmentStarted → ModelTraining\n- Фармацевтический домен: PrescriptionCreated → InventoryCheck\n- Домен оборудования: AppointmentScheduled → EquipmentReservation" as medical_subscribers <<subscriber>>
+
+rectangle "==Подписчики финтех-событий\n\n- Медицинский домен: PaymentProcessed → TreatmentConfirmed\n- Платформа данных: TransactionCompleted → Analytics\n- AI-домен: CreditApproved → RiskModelUpdate" as fintech_subscribers <<subscriber>>
+
+rectangle "==Подписчики AI-событий\n\n- Медицинский домен: DiagnosisCompleted → TreatmentPlan\n- Фармацевтический домен: RecommendationProvided → DrugSelection\n- Платформа данных: ModelTrained → ModelRegistry" as ai_subscribers <<subscriber>>
+
+rectangle "==Подписчики фармацевтических событий\n\n- Медицинский домен: PrescriptionFilled → TreatmentUpdate\n- Финтех-домен: SaleCompleted → PaymentProcessing\n- Платформа данных: InventoryUpdated → SupplyChainAnalytics" as pharma_subscribers <<subscriber>>
+
+rectangle "==Подписчики событий оборудования\n\n- Медицинский домен: EquipmentAvailable → AppointmentScheduling\n- Сервис обслуживания: AnomalyDetected → RepairScheduling\n- Платформа данных: TelemetryReceived → PerformanceAnalytics" as equipment_subscribers <<subscriber>>
+
+rectangle "==Подписчики событий платформы данных\n\n- Портал самообслуживания: DataProductCreated → CatalogUpdate\n- Каталог данных: EventPublished → SchemaValidation\n- Все домены: PipelineCompleted → DataRefresh" as data_subscribers <<subscriber>>
+
+rectangle "==Подписчики событий портала\n\n- Платформа данных: ReportGenerated → UsageAnalytics\n- Сервис безопасности: UserAuthenticated → AccessLog\n- Сервис уведомлений: DashboardCreated → UserNotification" as portal_subscribers <<subscriber>>
+
+' Связи — публикация событий доменами
+medical_domain -down-> event_patient_registered : Публикует
+fintech_domain -down-> event_credit_approved : Публикует
+ai_domain -down-> event_diagnosis_completed : Публикует
+pharma_domain -down-> event_prescription_filled : Публикует
+equipment_domain -down-> event_anomaly_detected : Публикует
+data_domain -down-> event_data_product_created : Публикует
+portal_domain -down-> event_report_generated : Публикует
+
+' События направляются в Kafka
+event_patient_registered -down-> kafka_bus : Отправка в топик
+event_credit_approved -down-> kafka_bus : Отправка в топик
+event_diagnosis_completed -down-> kafka_bus : Отправка в топик
+event_prescription_filled -down-> kafka_bus : Отправка в топик
+event_anomaly_detected -down-> kafka_bus : Отправка в топик
+event_data_product_created -down-> kafka_bus : Отправка в топик
+event_report_generated -down-> kafka_bus : Отправка в топик
+
+' Подписчики получают события из Kafka
+kafka_bus -down-> medical_subscribers : Подписка на события
+kafka_bus -down-> fintech_subscribers : Подписка на события
+kafka_bus -down-> ai_subscribers : Подписка на события
+kafka_bus -down-> pharma_subscribers : Подписка на события
+kafka_bus -down-> equipment_subscribers : Подписка на события
+kafka_bus -down-> data_subscribers : Подписка на события
+kafka_bus -down-> portal_subscribers : Подписка на события
+
+' Детальные пояснения к ключевым событиям
+note right of event_patient_registered
+  Маршрут события PatientRegistered:
+
+  1. Медицинский домен публикует событие
+  2. Финтех-домен открывает счёт для пациента
+  3. AI-домен подготавливает данные для обучения моделей
+  4. Платформа данных обновляет аналитические витрины
+
+  Структура события:
+  {
+    "eventId": "uuid",
+    "eventType": "PatientRegistered",
+    "aggregateId": "patient-uuid",
+    "aggregateType": "Patient",
+    "timestamp": "2024-01-01T10:00:00Z",
+    "version": 1,
+    "data": {
+      "patientId": "uuid",
+      "personalInfo": {...},
+      "contactInfo": {...},
+      "registrationDate": "2024-01-01T10:00:00Z"
+    }
+  }
+end note
+
+note right of event_credit_approved
+  Маршрут события CreditApproved:
+
+  1. Финтех-домен принимает решение об одобрении кредита
+  2. Медицинский домен получает уведомление о доступных средствах
+  3. Платформа данных обновляет аналитику по кредитным продуктам
+
+  Бизнес-правила:
+  - Кредит должен быть привязан к существующему пациенту
+  - Уведомление должно быть доставлено в течение 5 минут
+  - Аналитика обновляется в режиме реального времени
+end note
+
+note right of event_diagnosis_completed
+  Маршрут события DiagnosisCompleted:
+
+  1. AI-домен завершает диагностический анализ
+  2. Медицинский домен получает результаты для принятия решений
+  3. Фармацевтический домен получает рекомендации по лекарствам
+  4. Платформа данных фиксирует метрики качества диагностики
+
+  Требования:
+  - Для автоматического применения необходимо порог уверенности выше 80%
+  - К каждому диагнозу прилагается текстовое обоснование
+  - Все AI-решения подлежат обязательному аудиту
+end note
+
+note right of kafka_bus
+  Шина событий Apache Kafka:
+
+  Топики с распределением по доменам:
+  - medical.events (партиций: 12)
+  - fintech.events (партиций: 8)
+  - ai.events (партиций: 6)
+  - pharma.events (партиций: 4)
+  - equipment.events (партиций: 10)
+  - data.events (партиций: 16)
+  - portal.events (партиций: 4)
+
+  Технические параметры:
+  - Коэффициент репликации: 3
+  - Срок хранения: 7 дней
+  - Тип сжатия: LZ4
+  - Реестр схем: Confluent Schema Registry
+
+  Мониторинг:
+  - Отслеживание отставания потребителей
+  - Метрики пропускной способности
+  - Частота ошибок
+  - Контроль эволюции схем
+end note
+
+note bottom of medical_subscribers
+  Подписчики на события медицинского домена:
+
+  Финтех-домен:
+  - PatientRegistered → создание счёта
+  - TreatmentCompleted → выставление счёта
+  - PaymentRequired → инициирование платежа
+
+  AI-домен:
+  - TreatmentStarted → подготовка к анализу
+  - MedicalRecordUpdated → переобучение моделей
+  - DiagnosisRequested → генерация предсказания
+
+  Фармацевтический домен:
+  - PrescriptionCreated → проверка наличия на складе
+  - TreatmentPrescribed → обновление прогноза спроса
+
+  Домен оборудования:
+  - AppointmentScheduled → резервирование техники
+  - TreatmentStarted → учёт использования
+end note
+
+note bottom of fintech_subscribers
+  Подписчики на события финтех-домена:
+
+  Медицинский домен:
+  - PaymentProcessed → подтверждение лечения
+  - CreditApproved → уведомление пациента
+  - AccountCreated → связь с карточкой пациента
+
+  Платформа данных:
+  - TransactionCompleted → обновление аналитики
+  - PaymentProcessed → актуализация доходных метрик
+  - CreditApproved → обновление кредитных показателей
+
+  AI-домен:
+  - CreditApproved → обновление моделей оценки рисков
+  - PaymentProcessed → проверка на мошеннические операции
+end note
+
+@enduml
